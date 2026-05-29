@@ -1,0 +1,49 @@
+module(
+    name = "autosd_score",
+    version = "0.0.1",
+)
+
+# Base modules
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.16")
+bazel_dep(name = "rules_pkg", version = "1.2.0")
+bazel_dep(name = "abseil-cpp", version = "20240722.1")
+
+# AutoSD Modules
+bazel_dep(name = "os_autosd", version = "1.0.0")
+git_override(
+    module_name = "os_autosd",
+    branch = "main",
+    remote = "https://github.com/eclipse-score/inc_os_autosd",
+)
+
+bazel_dep(name = "rules_oci", version = "2.3.1")
+git_override(
+    module_name = "rules_oci",
+    remote = "https://github.com/bazel-contrib/rules_oci.git",
+    tag = "v2.3.1",
+)
+
+autosd_10_gcc = use_extension("@os_autosd//toolchain/autosd_10_gcc:extensions.bzl", "autosd_10_gcc_extension")
+autosd_10_gcc.configure(
+    c_flags = ["-fPIC"],
+    cxx_flags = ["-fPIC"],
+)
+use_repo(autosd_10_gcc, "autosd_10_gcc_repo")
+
+oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+oci.pull(
+    name = "eclipse_autosd_qemu",
+    image = "ghcr.io/eclipse-autosd/eclipse-autosd-bootc-qemu",
+    platforms = [
+        "linux/amd64",
+        "linux_arm64",
+    ],
+    tag = "latest",
+)
+use_repo(
+    oci,
+    "eclipse_autosd_qemu",
+    "eclipse_autosd_qemu_linux_amd64",
+    "eclipse_autosd_qemu_linux_arm64",
+)
